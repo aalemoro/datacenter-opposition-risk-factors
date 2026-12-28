@@ -43,14 +43,28 @@ def regress(panel: pd.DataFrame, outcome: str) -> dict:
             "lowest_leaving_one_firm_out": min(without), "highest_leaving_one_firm_out": max(without)}
 
 
+def by_year(panel: pd.DataFrame) -> pd.DataFrame:
+    """Totals by year, for all firms and for those that filed in every year."""
+    filed = panel.groupby("ticker")["year"].nunique()
+    always = panel["ticker"].map(filed) == panel["year"].nunique()
+    columns = [*FLAGS, "any_mention", "paragraphs"]
+    parts = []
+    for name, part in (("all", panel), ("filed every year", panel[always])):
+        totals = part.groupby("year")[columns].sum()
+        totals.insert(0, "reports", part.groupby("year").size())
+        parts.append(totals.reset_index().assign(firms=name))
+    return pd.concat(parts, ignore_index=True)
+
+
 def main() -> None:
     panel = firm_years(pd.read_csv(RESULTS / "classifications.csv"), pd.read_csv(RESULTS / "reports.csv"))
     table = pd.DataFrame([regress(panel, o) for o in ("any_mention", *FLAGS, "kw_any_mention")])
     panel.drop(columns="url").to_csv(RESULTS / "firm_years.csv", index=False, float_format="%.6g")
     table.to_csv(RESULTS / "regression.csv", index=False, float_format="%.6g")
+    by_year(panel).to_csv(RESULTS / "by_year.csv", index=False)
     plot.draw(panel, ROOT / "figures" / "mentions_by_firm_year.png")
     print(panel.pivot(index="ticker", columns="year", values="any_mention").to_string())
-    print(panel.groupby("year")[[*FLAGS, "any_mention", "paragraphs"]].sum().to_string())
+    print(by_year(panel).to_string(index=False))
     print(table.round(3).to_string(index=False))
 
 
