@@ -1,0 +1,81 @@
+name: classify
+# Runs the whole classification on GitHub's machines. With provider "ollama" it needs
+# no key; with "anthropic" it reads the repository secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      provider: {type: choice, options: [ollama, anthropic], default: ollama}
+      model: {description: "Model name; empty = the default of the provider", default: ""}
+      shards: {description: "JSON list of parts", default: "[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]"}
+      limit: {description: "Paragraphs per part; empty = all", default: ""}
+permissions:
+  contents: read
+env:
+  # EDGAR wants a name and an address: the GitHub account that started the run.
+  SEC_USER_AGENT: ${{ github.actor }} ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+  MODEL: ${{ inputs.model || (inputs.provider == 'ollama' && 'qwen2.5:7b' || 'claude-haiku-4-5') }}
+  LIMIT: ${{ inputs.limit }}
+  PROVIDER: ${{ inputs.provider }}
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: python src/build_paragraphs.py
+      - uses: actions/upload-artifact@v7
+        with: {name: paragraphs, path: data/paragraphs.csv, retention-days: 1}
+  classify:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v7
+        with: {name: paragraphs, path: data}
+      - name: Start the local model
+        if: inputs.provider == 'ollama'
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for i in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 1; done
+          for i in 1 2 3; do ollama pull "$MODEL" > /dev/null 2>&1 && break; sleep 20; done
+          ollama list
+      - name: Classify
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PART: ${{ matrix.part }}/${{ strategy.job-total }}
+        run: python src/classify.py --provider "$PROVIDER" --model "$MODEL" --shard "$PART" ${LIMIT:+--limit "$LIMIT"}
+      - uses: actions/upload-artifact@v7
+        with: {name: "answers-${{ matrix.part }}", path: data/answers, retention-days: 7}
+  collect:
+    needs: classify
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.11", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v7
+        with: {name: paragraphs, path: data}
+      - uses: actions/download-artifact@v7
+        with: {pattern: "answers-*", path: data/answers, merge-multiple: true}
+      - run: mkdir -p results && python src/collect.py
+      - uses: actions/upload-artifact@v7
+        with: {name: classifications, path: results/classifications.csv}
+      - name: Print the answers (gzip, base64)
+        run: |
+          cat data/answers/*.jsonl | sort > answers.jsonl
+          echo "sha256 $(sha256sum < answers.jsonl)"
+          echo "-----BEGIN ANSWERS-----"
+          gzip -9c answers.jsonl | base64 -w 120
+          echo "-----END ANSWERS-----"
