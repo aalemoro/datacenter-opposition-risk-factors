@@ -25,7 +25,7 @@ Choi and Hong, [*Data-Center Backlash and Political Risk to the AI Build-Out*](h
 - ⛔ **Moratoria are a data-centre subject.** Four of the six data-centre firms mention one in 2025, and no power producer does. The early mentions at Core Scientific are about cryptocurrency mining.
 - 📏 **Size explains little.** One log point more in total assets goes with 0.56 more flagged paragraphs a year (95% interval −0.12 to 1.25, standard errors clustered by firm). The interval includes zero.
 
-These are counts of a handful of paragraphs, and most are carried over word for word from the year before.
+These are counts of a handful of paragraphs, and 74 of the 149 repeat another year's text word for word.
 
 ### How far can the labels be trusted?
 

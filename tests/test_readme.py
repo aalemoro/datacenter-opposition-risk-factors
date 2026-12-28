@@ -22,6 +22,7 @@ def test_totals_and_quotes():
     flagged = ANSWERS[ANSWERS[FLAGS].any(axis=1)]
     assert f"Of {len(ANSWERS):,} paragraphs in {len(PANEL)} reports, {len(flagged)} mention" in README
     assert f"or {len(flagged) / len(ANSWERS):.1%}" in README
+    assert f"{len(flagged) - flagged['paragraph_id'].nunique()} of the {len(flagged)} repeat" in README
     assert f"for {flagged['quote_found'].astype(bool).mean():.0%} of the flagged ones" in README
 
 
