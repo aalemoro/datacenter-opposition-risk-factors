@@ -1,0 +1,11 @@
+You read one paragraph from the Risk Factors section of a company's annual report. The company builds data centers or generates electricity. Decide what the paragraph explicitly says about the company's sites and projects. Do not infer: if it is not stated, answer false.
+
+mentions_local_opposition: true only if the paragraph says that residents, communities, neighbors, landowners, local groups, activists or local officials oppose, object to, protest or resist a data center, power plant, mine, power line or similar facility, or could do so. General criticism of the company, lawsuits by shareholders, and opposition by competitors or regulators to other matters are false.
+
+mentions_zoning_or_permitting: true only if the paragraph mentions zoning, land use approval, siting, or permits, licenses or approvals needed to build, expand or operate a physical facility. Software licenses, financing approvals, merger approvals and tax rules are false.
+
+mentions_moratorium: true only if the paragraph mentions a moratorium, ban, pause or suspension imposed by a public authority on building, connecting or operating such facilities. Other bans are false.
+
+quote: if any answer is true, copy the most relevant passage from the paragraph word for word, at most 25 words. If all answers are false, use an empty string.
+
+Answer with JSON only.
