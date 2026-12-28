@@ -11,8 +11,9 @@ on:
 permissions:
   contents: read
 env:
-  # EDGAR wants a name and an address: the GitHub account that started the run.
-  SEC_USER_AGENT: ${{ github.actor }} ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
+  # Repository secret with a name and a real email address: EDGAR answers 403 to
+  # GitHub's noreply addresses.
+  SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
   MODEL: ${{ inputs.model || (inputs.provider == 'ollama' && 'qwen2.5:7b' || 'claude-haiku-4-5') }}
   LIMIT: ${{ inputs.limit }}
   PROVIDER: ${{ inputs.provider }}
